@@ -2,10 +2,9 @@
 import fs from 'node:fs/promises';
 import path from 'path';
 
-import ffprobe, { FFProbeResult } from 'ffprobe';
-import ffprobeStatic from 'ffprobe-static';
-import { DbMedia, DbMediaWithTags, DbTag, getThumbnailsByPaths } from '../db.ts';
+import { DbMedia, DbMediaWithTags, DbTag, getListingDataByPaths } from '../db.ts';
 import { isImage, isMedia, isVideo } from '../guards.ts';
+import { getVideoDurationMs } from '../libs/ffprobe.ts';
 
 import { getDb } from '../db/initDb.ts';
 import { StructuredImageDescriptionResponseJson } from '../libs/models/prompts.ts';
@@ -17,17 +16,13 @@ export interface FileItem {
   viewPath: string;
   parentViewPath: string;
   srcPath: string;
-  thumbnail?: string;
+  thumbnail?: string | null;
   isDirectory: boolean;
   duration: number | null;
   id: number | null;
   tags?: Array<{ id: number; value: string }>;
   faceCount?: number | null;
   metadata?: StructuredImageDescriptionResponseJson | null;
-}
-
-interface VideoInfo {
-  streams?: Array<{ duration: number }>;
 }
 
 export interface DirList {
@@ -54,25 +49,16 @@ const getInfoFromDbItem = (dbItem: DbMedia) => {
   };
 };
 
-async function getVideoInfo(absPath: string): Promise<Partial<FFProbeResult>> {
-  try {
-    const info = await ffprobe(absPath, { path: ffprobeStatic.path });
-    return info;
-  } catch (err) {
-    return { streams: [{ duration: '0' }] } as Partial<FFProbeResult>;
-  }
-}
-
 export async function getListings(fullAbsDirPath: string): Promise<DirList> {
   const dirs: FileItem[] = [];
   const files: FileItem[] = [];
   const media: FileItem[] = [];
 
   const nodes = await fs.readdir(fullAbsDirPath, { withFileTypes: true });
-  const imagePaths = nodes
-    .filter(node => !node.isDirectory() && isImage(node.name))
+  const mediaPaths = nodes
+    .filter(node => !node.isDirectory() && isMedia(node.name))
     .map(node => path.join(fullAbsDirPath, node.name));
-  const thumbnailsByPath = await getThumbnailsByPaths(db as any, imagePaths);
+  const listingDataByPath = await getListingDataByPaths(db as any, mediaPaths);
 
   for (const node of nodes) {
     const nodeName = node.name;
@@ -88,13 +74,12 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
     let thumbnail: string | undefined;
     if (!isDir) {
       if (isVideo(nodeName)) {
-        const videoInfo = await getVideoInfo(fullAbsFilePath);
-        if (videoInfo.streams?.[0]?.duration) {
-          duration = Number(videoInfo.streams[0].duration) * 1000;
-        }
+        duration = listingDataByPath.get(fullAbsFilePath)?.duration_ms
+          ?? await getVideoDurationMs(fullAbsFilePath)
+          ?? 0;
       }
       else if (isImage(nodeName)) {
-        thumbnail = thumbnailsByPath.get(fullAbsFilePath);
+        thumbnail = listingDataByPath.get(fullAbsFilePath)?.thumbnail;
       }
     }
     const viewPathFn = isDir ? createDirViewPath : createFileViewPath
@@ -135,7 +120,7 @@ export function constructMediaListingsFromDb(dbItems: DbMedia[]): DirList {
         thumbnail: dbItem.thumbnail,
         id: dbItem.id,
         isDirectory: false,
-        duration: null
+        duration: dbItem.duration_ms
       };
     })
   };
@@ -143,12 +128,9 @@ export function constructMediaListingsFromDb(dbItems: DbMedia[]): DirList {
 
 export async function constructFileViewFromDb(dbItem: DbMediaWithTags): Promise<FileItem> {
   const { dbPath, srcPath, name, viewPath, parentViewPath } = getInfoFromDbItem(dbItem);
-  let duration: number = 0;
-  if (isVideo(dbPath)) {
-    const videoInfo = await getVideoInfo(dbPath);
-    if (videoInfo.streams?.[0]?.duration) {
-      duration = Number(videoInfo.streams[0].duration) * 1000;
-    }
+  let duration = dbItem.duration_ms ?? 0;
+  if (isVideo(dbPath) && dbItem.duration_ms == null) {
+    duration = await getVideoDurationMs(dbPath) ?? 0;
   }
 
   /*

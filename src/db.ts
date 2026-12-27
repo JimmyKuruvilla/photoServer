@@ -13,19 +13,22 @@ export type MediaType = 'image' | 'video' | null
 export interface DbMedia {
   id: number;
   path: string;
-  created_at: Date,
-  updated_at: Date,
-  captured_at: Date,
-  hash: string;
-  media_type: MediaType,
+  created_at: Date | null;
+  updated_at: Date | null;
+  captured_at: Date | null;
+  duration_ms: number | null;
+  hash: string | null;
+  media_type: MediaType;
 
   // these fields don't exist on videos
-  face_count?: number | null;
-  metadata?: StructuredImageDescriptionResponseJson | null
-  thumbnail?: string;
-  orientation?: number;
-  model?: string;
+  face_count: number | null;
+  metadata: StructuredImageDescriptionResponseJson | null;
+  thumbnail: string | null;
+  orientation: number | null;
+  model: string | null;
 }
+
+export type DbMediaWrite = Partial<Omit<DbMedia, 'id' | 'created_at' | 'updated_at'>>;
 
 export interface DbTag {
   id: number;
@@ -123,6 +126,7 @@ export const MediaWithTagsQuery = (db: Knex) => db<DbMedia, DbMediaWithTags>(TAB
     COLS.MEDIA.FACE_COUNT,
     `${TABLES.MEDIA}.${COLS.MEDIA.CREATED_AT}`,
     COLS.MEDIA.UPDATED_AT,
+    COLS.MEDIA.DURATION_MS,
     COLS.MEDIA.MEDIA_TYPE,
     COLS.MEDIA.HASH,
     COLS.MEDIA.ORIENTATION,
@@ -151,14 +155,16 @@ export async function getItemByPath(db: Knex, fullFilePath: string): Promise<DbM
   return result[0];
 }
 
-export async function getThumbnailsByPaths(db: Knex, paths: string[]): Promise<Map<string, string | undefined>> {
+export type DbListingData = Pick<DbMedia, 'path' | 'thumbnail' | 'duration_ms'>;
+
+export async function getListingDataByPaths(db: Knex, paths: string[]): Promise<Map<string, DbListingData>> {
   if (paths.length === 0) return new Map();
 
-  const rows = await db<DbMedia>(TABLES.MEDIA)
-    .select(COLS.MEDIA.PATH, COLS.MEDIA.THUMBNAIL)
+  const rows = await db<DbMedia, DbListingData[]>(TABLES.MEDIA)
+    .select(COLS.MEDIA.PATH, COLS.MEDIA.THUMBNAIL, COLS.MEDIA.DURATION_MS)
     .whereIn(COLS.MEDIA.PATH, paths);
 
-  return new Map(rows.map(row => [row.path, row.thumbnail]));
+  return new Map(rows.map(row => [row.path, row]));
 }
 
 export async function updateFieldById<T = any>(

@@ -32,6 +32,7 @@ export const COLS = {
     ...PATH,
     ...HASH,
     CAPTURED_AT: 'captured_at',
+    DURATION_MS: 'duration_ms',
     UPDATED_AT: 'updated_at',
     FAVORITE: 'favorite',
     MEDIA_TYPE: 'media_type',

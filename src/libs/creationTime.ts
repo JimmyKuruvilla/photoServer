@@ -11,7 +11,10 @@ const log = createLogger('[MEDIA_CREATION_TIME]')
  * video uses ffprobe
  * falls back to file creation time
  */
-export const getMediaCaptureDate = async (filePath: string): Promise<Date> => {
+export const getMediaCaptureDate = async (
+  filePath: string,
+  existingFFProbeData?: Awaited<ReturnType<typeof getFFProbeData>>
+): Promise<Date> => {
   try {
     let creationTime;
 
@@ -24,7 +27,9 @@ export const getMediaCaptureDate = async (filePath: string): Promise<Date> => {
     }
 
     if (isVideo(filePath)) {
-      const ffResult = await getFFProbeData(filePath)
+      const ffResult = existingFFProbeData === undefined
+        ? await getFFProbeData(filePath)
+        : existingFFProbeData
       if (ffResult?.creationTime) {
         return ffResult.creationTime
       }

@@ -2,19 +2,19 @@
 
 import path from 'path';
 import { COLS, IMAGE, TABLES, TRASHED_PREFIX, VIDEO } from '../constants.ts';
-import { DbMediaWithTags } from '../db.ts';
+import { DbMediaWrite } from '../db.ts';
 import { getDb } from '../db/initDb.ts';
 import { isImage, isIngestable, isVideo } from '../guards.ts';
 import { getMediaCaptureDate } from '../libs/creationTime.ts';
 import { isInDenyList, isNotInDb } from '../libs/dbGuards.ts';
 import { getExifData } from '../libs/exif.ts';
+import { getFFProbeData } from '../libs/ffprobe.ts';
 import { genFileHash, } from '../libs/hash.ts';
 import { getImageDescriptors } from '../libs/imageDescriptors.ts';
 import { copyToTarget, deleteTarget } from '../libs/file.ts';
 import { generateTargetPath } from '../libs/path.ts';
 import { createLogger } from '../libs/pinologger.ts';
 import { genB64Thumbnail } from '../libs/thumbnail.ts';
-import { Nullable } from '../types/types.ts';
 const log = createLogger('[INGEST]');
 
 /*
@@ -43,8 +43,7 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
   let cleanupTargetPath;
 
   try {
-    const record: Nullable<Partial<DbMediaWithTags>> = {
-      path: null,
+    const record: DbMediaWrite = {
       hash: null,
       orientation: null,
       model: null,
@@ -52,7 +51,8 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
       face_count: 0,
       media_type: null,
       metadata: null,
-      captured_at: null
+      captured_at: null,
+      duration_ms: null
     }
 
     const filename = path.basename(sourceFilePath);
@@ -77,8 +77,10 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
       return
     } else {
       log.debug(`${sourceFilePath}`)
-      const capturedAt = await getMediaCaptureDate(sourceFilePath)
+      const ffProbeData = isVideo(sourceFilePath) ? await getFFProbeData(sourceFilePath) : null
+      const capturedAt = await getMediaCaptureDate(sourceFilePath, ffProbeData)
       record.captured_at = capturedAt
+      record.duration_ms = ffProbeData?.durationMs ?? null
 
       if (opts.shouldMove) {
         const { targetFolderName, targetFilePath } = generateTargetPath(sourceFilePath, targetPath, capturedAt)
