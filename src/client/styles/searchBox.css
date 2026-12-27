@@ -35,3 +35,33 @@
     }
   }
 }
+
+.searchbox.shown {
+  position: fixed;
+  z-index: 100;
+  top: 70px;
+  left: 50%;
+  width: min(760px, calc(100vw - 2rem));
+  height: auto;
+  max-height: calc(100vh - 90px);
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: 0 20px 60px #000c;
+  columns: auto;
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+.searchbox.shown form { height: auto; }
+.searchbox.shown form ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; height: auto; }
+.searchbox.shown form li { display: grid; gap: 0.25rem; margin: 0; }
+.searchbox.shown form input { width: 100%; }
+.searchbox.shown .search-submit-btn { position: static; width: 100%; height: 44px; margin: 1rem 0 0; padding: 0.5rem; }
+
+@media (max-width: 640px) {
+  .searchbox.shown { top: 64px; width: calc(100vw - 1rem); max-height: calc(100vh - 72px); }
+  .searchbox.shown form ul { grid-template-columns: 1fr; }
+}

@@ -34,7 +34,8 @@
 //     toggleFavorite: typeof toggleFavorite;
 //     toggleMarked: typeof toggleMarked;
 //     addTag: typeof addTag;
-//     editTag: typeof editTag;
+//     beginEditTag: typeof beginEditTag;
+//     cancelTagEdit: typeof cancelTagEdit;
 //     deleteTag: typeof deleteTag;
 //     search: typeof search;
 //     searchByTag: typeof searchByTag;
@@ -55,6 +56,7 @@ window.onpopstate = function (event) {
   if (share.contentIntervalId) {
     clearInterval(share.contentIntervalId);
   }
+  window.location.reload();
 };
 
 const share = {
@@ -63,10 +65,10 @@ const share = {
   _resourceMode: 'image',
   set pause(pause) {
     this.paused = pause;
-    const pauseButton = $('.toolbar button.pause');
-    if (pauseButton) {
-      pauseButton.textContent = this.pause ? "💀" : "⏸️";
-    }
+    $$('.toolbar button.pause').forEach(pauseButton => {
+      const icon = pauseButton.querySelector('[aria-hidden="true"]');
+      if (icon) icon.textContent = this.pause ? "▶" : "Ⅱ";
+    });
     if (this.contentIntervalId) {
       clearInterval(this.contentIntervalId);
     }
@@ -77,14 +79,10 @@ const share = {
   set resourceMode(mode) {
     this._resourceMode = mode;
     window.sessionStorage.resourceMode = mode;
-    const toggleButton = $('.slideshow-mode-toggle');
-    if (toggleButton) {
-      if (mode === 'image') {
-        toggleButton.innerHTML = "🖼️";
-      } else {
-        toggleButton.innerHTML = "📼";
-      }
-    }
+    $$('.slideshow-mode-toggle').forEach(toggleButton => {
+      const icon = toggleButton.querySelector('[aria-hidden="true"]');
+      if (icon) icon.textContent = mode === 'image' ? "▣" : "▷";
+    });
   },
   get resourceMode() {
     return this._resourceMode;
@@ -181,29 +179,61 @@ function deleteTagById(tagId) {
   return fatch(`/media/tags/${tagId}`, 'delete')
 }
 
-function addTag() {
+function addTag(event) {
+  event?.preventDefault();
   if (!share.mediaItem) return;
 
   const input = $('.add-tag-input')
   if (!input) return;
+  const tagValue = input.value.trim();
+  if (!tagValue) return;
+  const form = input.closest('form');
+  const tagId = form?.dataset.editTagId;
 
-  createTagOnItem(input.value, share.mediaItem.id).then(() => {
+  const action = tagId
+    ? fatch(`/media/tags/${tagId}`, 'patch', { tagValue })
+    : createTagOnItem(tagValue, share.mediaItem.id);
+
+  action.then(() => {
     location.reload();
   });
 }
 
-function editTag(evt) {
+function beginEditTag(evt) {
   const target = evt.currentTarget;
   const tagId = target.dataset.tagId;
   const input = $('.add-tag-input');
+  const form = input?.closest('form');
+  const submitButton = form?.querySelector('.add-tag');
+  const cancelButton = form?.querySelector('.cancel-tag-edit');
+  const tagValue = target.parentElement?.querySelector('.tag-text')?.textContent?.trim();
 
-  if (!tagId || !input) return;
+  if (!tagId || !tagValue || !input || !form || !submitButton || !cancelButton) return;
 
-  fatch(`/media/tags/${tagId}`, 'patch', {
-    tagValue: input.value
-  }).then(() => {
-    location.reload();
-  });
+  form.dataset.editTagId = tagId;
+  input.value = tagValue;
+  submitButton.textContent = '✓';
+  submitButton.title = 'Save tag';
+  submitButton.setAttribute('aria-label', 'Save tag');
+  cancelButton.classList.remove('hidden');
+  input.focus();
+  input.select();
+}
+
+function cancelTagEdit() {
+  const input = $('.add-tag-input');
+  const form = input?.closest('form');
+  const submitButton = form?.querySelector('.add-tag');
+  const cancelButton = form?.querySelector('.cancel-tag-edit');
+  if (!input || !form || !submitButton || !cancelButton) return;
+
+  delete form.dataset.editTagId;
+  input.value = '';
+  submitButton.textContent = '＋';
+  submitButton.title = 'Add tag';
+  submitButton.setAttribute('aria-label', 'Add tag');
+  cancelButton.classList.add('hidden');
+  input.focus();
 }
 
 function deleteTag(evt) {
@@ -309,6 +339,8 @@ const initToolbarSearch = () => {
   const input = $('.toolbar-search-input');
   const message = $('.toolbar-search-message');
   if (!form || !input || !message) return;
+  if (form.dataset.searchBound === 'true') return;
+  form.dataset.searchBound = 'true';
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -363,17 +395,17 @@ const rotateRight = () => {
 
 const hasTag = (o, name) => !!o.tags.find(tag => tag.value === name)
 
-window.addEventListener('keydown', (e) => {
-  if (e.shiftKey && e.key === '?') {
-    e.preventDefault();
-    window.location = `${share.mediaItem.viewPath}?isDev=1`
-  }
-});
+function toggleHelp() {
+  const dialog = $('.help-dialog');
+  if (!dialog) return;
+  dialog.open ? dialog.close() : dialog.showModal();
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.key === '`') {
     e.preventDefault();
     const searchDialog = $('.searchbox');
+    if (!searchDialog) return;
     if (searchDialog.classList.contains('shown')) {
       searchDialog.classList.remove('shown')
     } else {
@@ -390,13 +422,15 @@ window.toggleFavorite = toggleFavorite;
 window.toggleMarked = toggleMarked;
 window.hasTag = hasTag;
 window.addTag = addTag;
-window.editTag = editTag;
+window.beginEditTag = beginEditTag;
+window.cancelTagEdit = cancelTagEdit;
 window.deleteTag = deleteTag;
 window.search = search;
 window.startSlideshowAll = startSlideshowAll;
 window.getRandomResource = getRandomResource;
 window.toggleResourceMode = toggleResourceMode;
 window.rotateRight = rotateRight;
+window.toggleHelp = toggleHelp;
 
 if (document.readyState !== 'loading') {
   initState();

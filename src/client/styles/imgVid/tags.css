@@ -17,3 +17,12 @@
     }
   }
 }
+
+.tags { margin-top: 0; color: var(--text); }
+.tags h2 { margin-bottom: 0.75rem; }
+.tags .tag-group { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
+.tags .tag-group button { flex: 0 0 auto; width: 32px; min-width: 32px; height: 32px; padding: 0; border-radius: 6px; font-size: 0.9rem; }
+.tags .tag-editor { margin-bottom: 0.75rem; }
+.tags .tag-editor button { width: 44px; height: 44px; }
+.tags .tag-group .add-tag-input { width: 100%; min-width: 0; }
+.tag-text { padding: 0.2rem 0.4rem; color: var(--text); overflow-wrap: anywhere; }

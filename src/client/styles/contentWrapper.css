@@ -7,3 +7,8 @@
     color: white;
   }
 }
+
+.content-wrapper {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+}

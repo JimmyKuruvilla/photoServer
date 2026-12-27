@@ -6,6 +6,7 @@
 @import url("/dir.css");
 @import url("/metadata.css");
 @import url("/searchBox.css");
+@import url("/responsive.css");
 
 @media all and (display-mode: fullscreen) {
   .toolbar {

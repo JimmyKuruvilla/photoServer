@@ -10,30 +10,40 @@ export function ListingsPage(locals: {
   media: FileItem[];
 }): string {
   return `
-  <html>
+  <html lang="en">
     <head> 
+      <title>Photo library</title>
       ${cssAndJs()}
     </head>
     
     <body>
       ${searchBox()}
       
-      <div class="toolbar">
+      <header class="toolbar">
         ${generalToolbar()}
-      </div>
-      <div class="content-wrapper listings">
-        <div class="dir section">
-          ${locals.dirs.reverse().map(i => `<div class="dir"><a href="${i.viewPath}"><label>📁${i.name}</label></div>`).join('')}
-        </div>
+      </header>
+      <main class="content-wrapper listings">
+        ${locals.dirs.length ? `<section class="listing-section">
+          <h2>Folders</h2>
+          <div class="directory-grid">
+            ${locals.dirs.reverse().map(i => `<a class="directory-card" href="${i.viewPath}"><span aria-hidden="true">📁</span><span>${i.name}</span></a>`).join('')}
+          </div>
+        </section>` : ''}
 
-        <div class="file section">
-          ${locals.files.map(i => `<div class="file"><a href="${i.viewPath}"><label>${i.name}</label></div>`).join('')}
-        </div>
+        ${locals.files.length ? `<section class="listing-section">
+          <h2>Files</h2>
+          <div class="file-list">
+            ${locals.files.map(i => `<a href="${i.viewPath}">${i.name}</a>`).join('')}
+          </div>
+        </section>` : ''}
 
-        <div class="media section">
-          ${locals.media.map(i => `<div class="media"><a href="${i.viewPath}"><label>${i.name}</label>${i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail">` : isVideo(i.name) ? "🎞️" : "⚪"}</div>`).join('')}
-        </div>
-      </div>
+        ${locals.media.length ? `<section class="listing-section">
+          <h2>Media</h2>
+          <div class="media-grid">
+            ${locals.media.map(i => `<a class="media-card" href="${i.viewPath}">${i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail" alt="">` : `<span class="media-placeholder" aria-hidden="true">${isVideo(i.name) ? "🎞️" : "⚪"}</span>`}<span class="media-name">${i.name}</span></a>`).join('')}
+          </div>
+        </section>` : ''}
+      </main>
     </body>
   </html>`;
 }

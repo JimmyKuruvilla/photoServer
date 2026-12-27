@@ -12,14 +12,14 @@ export function media(
     html = `<video controls autoplay class="video"><source src="${item.srcPath}" type="video/mp4"></video>`;
   } else {
     html =
-      `<img src="${item.srcPath}" class="pic">`;
+      `<img src="${item.srcPath}" class="pic" alt="${item.name}">`;
   }
 
   return `
   <div class="content-and-controls">
-    <button class="rotate-right" onclick="rotateRight()"> 🌪️ </button>
-    <a class="left arrow" href="${beforeItem?.viewPath || ''}"> << </a>
+    <button class="rotate-right" onclick="rotateRight()" title="Rotate" aria-label="Rotate image">↻</button>
+    ${beforeItem ? `<a class="left arrow" aria-label="Previous media" href="${beforeItem.viewPath}">‹</a>` : ''}
     ${html}
-    <a class="right arrow" href="${afterItem?.viewPath || ''}"> >> </a>
+    ${afterItem ? `<a class="right arrow" aria-label="Next media" href="${afterItem.viewPath}">›</a>` : ''}
   </div>`;
 }
