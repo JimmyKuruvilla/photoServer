@@ -11,7 +11,7 @@ interface Dimensions {
   height?: number;
 }
 
-interface ThumbnailOptions {
+export interface ThumbnailOptions {
   percentage?: number;
   width?: number;
   height?: number;
@@ -35,6 +35,25 @@ const fromPath = async (
   jpegOptions: any | undefined
 ): Promise<Buffer | string> => {
   const imageBuffer = fs.readFileSync(source);
+
+  return createImageThumbnailFromBuffer(imageBuffer, {
+    percentage,
+    width,
+    height,
+    responseType: responseType as ThumbnailOptions['responseType'],
+    jpegOptions
+  });
+};
+
+export const createImageThumbnailFromBuffer = async (
+  imageBuffer: Buffer,
+  options?: ThumbnailOptions
+): Promise<Buffer | string> => {
+  const percentage = options?.percentage ?? PERCENTAGE;
+  const width = options?.width;
+  const height = options?.height;
+  const responseType = options?.responseType ?? RESPONSE_TYPE;
+  const jpegOptions = options?.jpegOptions;
 
   const dimensions = getDimensions(imageBuffer, percentage, { width, height });
   const thumbnailBuffer = await sharpResize(imageBuffer, dimensions, jpegOptions);

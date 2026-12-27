@@ -31,7 +31,7 @@ export function ListingsPage(locals: {
         </div>
 
         <div class="media section">
-          ${locals.media.map(i => `<div class="media"><a href="${i.viewPath}"><label>${i.name}</label>${isVideo(i.name) ? "🎞️" : i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail">` : "⚪"}</div>`).join('')}
+          ${locals.media.map(i => `<div class="media"><a href="${i.viewPath}"><label>${i.name}</label>${i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail">` : isVideo(i.name) ? "🎞️" : "⚪"}</div>`).join('')}
         </div>
       </div>
     </body>

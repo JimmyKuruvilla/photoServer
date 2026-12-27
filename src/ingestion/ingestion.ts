@@ -14,7 +14,7 @@ import { getImageDescriptors } from '../libs/imageDescriptors.ts';
 import { copyToTarget, deleteTarget } from '../libs/file.ts';
 import { generateTargetPath } from '../libs/path.ts';
 import { createLogger } from '../libs/pinologger.ts';
-import { genB64Thumbnail } from '../libs/thumbnail.ts';
+import { genB64Thumbnail, genB64VideoThumbnail } from '../libs/thumbnail.ts';
 const log = createLogger('[INGEST]');
 
 /*
@@ -106,6 +106,8 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
           record.orientation = exif.orientation
           record.model = exif.model
         }
+      } else if (isVideo(record.path)) {
+        record.thumbnail = await genB64VideoThumbnail(record.path, record.duration_ms)
       }
 
       /**
