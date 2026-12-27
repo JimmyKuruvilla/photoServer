@@ -151,6 +151,16 @@ export async function getItemByPath(db: Knex, fullFilePath: string): Promise<DbM
   return result[0];
 }
 
+export async function getThumbnailsByPaths(db: Knex, paths: string[]): Promise<Map<string, string | undefined>> {
+  if (paths.length === 0) return new Map();
+
+  const rows = await db<DbMedia>(TABLES.MEDIA)
+    .select(COLS.MEDIA.PATH, COLS.MEDIA.THUMBNAIL)
+    .whereIn(COLS.MEDIA.PATH, paths);
+
+  return new Map(rows.map(row => [row.path, row.thumbnail]));
+}
+
 export async function updateFieldById<T = any>(
   db: Knex,
   tableName: TableName,

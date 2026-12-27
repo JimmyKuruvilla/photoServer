@@ -1,15 +1,11 @@
 
-import fs from 'fs';
+import fs from 'node:fs/promises';
 import path from 'path';
-import { promisify } from 'util';
 
 import ffprobe, { FFProbeResult } from 'ffprobe';
 import ffprobeStatic from 'ffprobe-static';
-import { DbMedia, DbMediaWithTags, DbTag, getItemByPath } from '../db.ts';
+import { DbMedia, DbMediaWithTags, DbTag, getThumbnailsByPaths } from '../db.ts';
 import { isImage, isMedia, isVideo } from '../guards.ts';
-
-const statAsync = promisify(fs.stat);
-const readdirAsync = promisify(fs.readdir);
 
 import { getDb } from '../db/initDb.ts';
 import { StructuredImageDescriptionResponseJson } from '../libs/models/prompts.ts';
@@ -71,14 +67,17 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
   const dirs: FileItem[] = [];
   const files: FileItem[] = [];
   const media: FileItem[] = [];
-  let thumbnail: string | undefined;
 
-  const nodes = await readdirAsync(fullAbsDirPath);
+  const nodes = await fs.readdir(fullAbsDirPath, { withFileTypes: true });
+  const imagePaths = nodes
+    .filter(node => !node.isDirectory() && isImage(node.name))
+    .map(node => path.join(fullAbsDirPath, node.name));
+  const thumbnailsByPath = await getThumbnailsByPaths(db as any, imagePaths);
 
-  for (let nodeName of nodes) {
+  for (const node of nodes) {
+    const nodeName = node.name;
     const fullAbsFilePath = path.join(fullAbsDirPath, nodeName)
-    const nodeStats = await statAsync(fullAbsFilePath);
-    const isDir = nodeStats.isDirectory()
+    const isDir = node.isDirectory()
     let container: FileItem[] = isDir
       ? dirs
       : isMedia(nodeName)
@@ -86,6 +85,7 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
         : files;
 
     let duration: number = 0;
+    let thumbnail: string | undefined;
     if (!isDir) {
       if (isVideo(nodeName)) {
         const videoInfo = await getVideoInfo(fullAbsFilePath);
@@ -94,8 +94,7 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
         }
       }
       else if (isImage(nodeName)) {
-        const img = await getItemByPath(db as any, fullAbsFilePath);
-        thumbnail = img?.thumbnail;
+        thumbnail = thumbnailsByPath.get(fullAbsFilePath);
       }
     }
     const viewPathFn = isDir ? createDirViewPath : createFileViewPath
@@ -107,7 +106,7 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
       viewPath: viewPathFn(fullAbsDirPath, nodeName),
       parentViewPath: createParentDirViewPath(fullAbsDirPath),
       thumbnail: thumbnail,
-      isDirectory: nodeStats.isDirectory(),
+      isDirectory: isDir,
       duration,
       id: null,
     });
