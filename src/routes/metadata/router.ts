@@ -2,23 +2,30 @@ import express, { NextFunction, Request, Response } from 'express';
 import { searchOnMetadata } from '../../db.ts';
 import { getDb } from '../../db/initDb.ts';
 import { constructMediaListingsFromDb } from '../../services/listings.ts';
-import { METADATA_BY_NAME, parseQuery, SUPPORTED_METADATA } from '../../services/metadata.ts';
+import { parseQuery, SUPPORTED_METADATA } from '../../services/metadata.ts';
 import { ListingsPage } from '../../templates/listings.ts';
 import { NotFoundPage } from '../../templates/notFound.ts';
 const db = await getDb();
 export const metadataRouter = express.Router();
 /**
- * Returns list of supported metadata that can be searched on when query is empty
- * Returns the result of the query when query is provided
+ * Unified search endpoint: `search` matches either a tag or the AI long description.
+ * It also supports the existing field-specific metadata filters.
+ * Returns the list of supported metadata when the query is empty.
  */
 metadataRouter.get('/metadata', async (req: Request, res: Response, next: NextFunction) => {
-  const search = parseQuery(req.query)
+  const { search: searchValue, ...metadataQuery } = req.query
+  const search = parseQuery(metadataQuery)
+  const unifiedSearch = typeof searchValue === 'string' ? searchValue.trim() : ''
+  const hasMetadataFilters = Object.values(search).some(fields => Object.keys(fields).length > 0)
   try {
-    if (Object.keys(search).length > 0) {
-      const dbItems = await searchOnMetadata(db, search.textSearch, search.nonTextSearchFields);
+    if (unifiedSearch || hasMetadataFilters) {
+      const dbItems = await searchOnMetadata(db, search.textSearch, search.nonTextSearchFields, unifiedSearch);
+      if (unifiedSearch && req.get('accept')?.includes('application/json')) {
+        res.json({ found: dbItems.length > 0 });
+        return;
+      }
       const listings = constructMediaListingsFromDb(dbItems);
-      res.send(listings.media.length ? ListingsPage(listings as any) : NotFoundPage(search));
-      // TODO refactor tag search / remove the code that requires html to be inserted into the page, just return a new page
+      res.send(listings.media.length ? ListingsPage(listings as any) : NotFoundPage(unifiedSearch || search));
     } else {
       res.json(SUPPORTED_METADATA)
     }

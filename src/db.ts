@@ -210,10 +210,10 @@ export async function createTag(db: Knex, mediaId: number, tagValue: string): Pr
 }
 
 // TODO: add index for media_tags.value
-export async function searchOnTags(db: Knex, searchParam: string): Promise<Array<DbMedia & DbTag>> {
+async function getMediaByTag(db: Knex, tagValue: string): Promise<Array<DbMedia & DbTag>> {
   try {
     const dbRes = await db(TABLES.MEDIA_TAGS)
-      .where(COLS.MEDIA_TAGS.VALUE, searchParam)
+      .where(COLS.MEDIA_TAGS.VALUE, tagValue)
       .innerJoin(TABLES.MEDIA, 'media.id', `${TABLES.MEDIA_TAGS}.media_id`)
       .distinctOn('media.id');
 
@@ -229,7 +229,12 @@ export async function searchOnTags(db: Knex, searchParam: string): Promise<Array
  * array fields have to be formatted like {"colors":["white", "green"]}
  * combines longDescription and emotionalDescription in text searches, but bogusDescription is kept separate.
  */
-export async function searchOnMetadata(db: Knex, textFields: any = {}, nonTextSearchFields: any = {}): Promise<Array<DbMedia & DbTag>> {
+export async function searchOnMetadata(
+  db: Knex,
+  textFields: any = {},
+  nonTextSearchFields: any = {},
+  searchParam?: string
+): Promise<Array<DbMedia & DbTag>> {
   try {
     let query = db(TABLES.MEDIA);
     if (Object.keys(nonTextSearchFields).length) {
@@ -244,6 +249,22 @@ export async function searchOnMetadata(db: Knex, textFields: any = {}, nonTextSe
       })
     }
 
+    if (searchParam) {
+      query = query.where(searchQuery => {
+        searchQuery
+          .whereRaw(
+            `to_tsvector('english', coalesce(${TABLES.MEDIA}.${COLS.MEDIA.METADATA} ->> ?, '')) @@ plainto_tsquery('english', ?)`,
+            ['longDescription', searchParam]
+          )
+          .orWhereExists(function () {
+            this.select(db.raw('1'))
+              .from(TABLES.MEDIA_TAGS)
+              .whereRaw(`${TABLES.MEDIA_TAGS}.media_id = ${TABLES.MEDIA}.id`)
+              .where(COLS.MEDIA_TAGS.VALUE, searchParam)
+          })
+      })
+    }
+
     const dbRes = await query
     return dbRes;
   } catch (e) {
@@ -252,9 +273,9 @@ export async function searchOnMetadata(db: Knex, textFields: any = {}, nonTextSe
 }
 
 export async function getFavoritesFromDb(db: Knex) {
-  return searchOnTags(db, TAGS.FAVORITE)
+  return getMediaByTag(db, TAGS.FAVORITE)
 }
 
 export async function getMarkedFromDb(db: Knex) {
-  return searchOnTags(db, TAGS.MARKED)
+  return getMediaByTag(db, TAGS.MARKED)
 }

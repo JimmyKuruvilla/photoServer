@@ -49,7 +49,7 @@ export function ItemPage(
         <div class="tags">
           <div class="tag-group">
             <button class="add-tag" onclick="addTag()">⊕</button>
-            <button class="search-by-tag" onclick="searchByTag('.add-tag-input')">🔎</button>
+            <button class="search" onclick="search('.add-tag-input')">🔎</button>
             <input class="add-tag-input" type="text" placeholder="add or edit a tag"></input>
           </div>
 

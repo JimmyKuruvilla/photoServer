@@ -24,8 +24,11 @@ const marked = `<a href="/media/marked" title="go to marked"><button>💣↗</bu
 
 const resourceMode = `<button class="slideshow-mode-toggle" onclick="toggleResourceMode()" title="toggle slideshow mode"></button>`;
 
-const searchByTag = `<button class="toolbar-search-by-tag" onclick="searchByTag('.toolbar-search-tag-input')">🔎</button>
-<input class="toolbar-search-tag-input" type="text" placeholder="search by tag"></input>`;
+const search = `<form class="toolbar-search-form" action="/metadata" method="get">
+  <button class="toolbar-search" type="submit">🔎</button>
+  <input class="toolbar-search-input" name="search" type="search" placeholder="search tags and descriptions">
+  <span class="toolbar-search-message" role="status" aria-live="polite"></span>
+</form>`;
 
 const faceCount = (o: MediaItem): string => {
   let faceValue: string | number;
@@ -52,6 +55,6 @@ export const generalToolbar = (o?: MediaItem): string => `
   ${o ? favorite(o) : ''}
   ${o ? mark(o) : ''}
   ${fullscreen}
-  ${searchByTag}
+  ${search}
   ${o ? faceCount(o) : ''}
   `;

@@ -217,21 +217,10 @@ function deleteTag(evt) {
   });
 }
 
-function search(query) {
-  fatch(`/media/tags?search=${query}`).then((data) => {
-    const htmlElement = $('html');
-    if (htmlElement) {
-      htmlElement.innerHTML = data.html;
-    }
-  }).catch((e) => {
-    console.log(e);
-  });
-}
-
-function searchByTag(inputLocator) {
+function search(inputLocator) {
   const input = $(inputLocator);
   if (input) {
-    search(input.value);
+    window.location.href = `/metadata?search=${encodeURIComponent(input.value)}`;
   }
 }
 
@@ -315,9 +304,42 @@ const animateIn = () => {
   }
 };
 
+const initToolbarSearch = () => {
+  const form = $('.toolbar-search-form');
+  const input = $('.toolbar-search-input');
+  const message = $('.toolbar-search-message');
+  if (!form || !input || !message) return;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const query = input.value.trim();
+    if (!query) return;
+
+    message.textContent = '';
+    const url = `/metadata?search=${encodeURIComponent(query)}`;
+
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' }
+      });
+      const result = await response.json();
+
+      if (result.found) {
+        window.location.href = url;
+      } else {
+        message.textContent = `No results for “${query}”`;
+      }
+    } catch (error) {
+      message.textContent = 'Search failed';
+      console.log(error);
+    }
+  });
+};
+
 const initState = () => {
   share.resourceMode = window.sessionStorage.resourceMode ?? 'image';
   animateIn();
+  initToolbarSearch();
 };
 
 const toggleResourceMode = () => {
@@ -371,7 +393,6 @@ window.addTag = addTag;
 window.editTag = editTag;
 window.deleteTag = deleteTag;
 window.search = search;
-window.searchByTag = searchByTag;
 window.startSlideshowAll = startSlideshowAll;
 window.getRandomResource = getRandomResource;
 window.toggleResourceMode = toggleResourceMode;

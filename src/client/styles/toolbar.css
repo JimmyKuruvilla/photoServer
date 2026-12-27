@@ -5,6 +5,15 @@
   justify-items: center;
 }
 
+.toolbar-search-form {
+  display: contents;
+}
+
+.toolbar-search-message {
+  color: white;
+  margin: 0 8px;
+}
+
 .toolbar-face-count {
   color: white;
 }
