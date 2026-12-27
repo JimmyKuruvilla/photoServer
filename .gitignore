@@ -10,3 +10,4 @@ csvs/**
 src/mcp/others
 test/source
 test/target
+src/emailbot/mail.state.json

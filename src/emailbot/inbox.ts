@@ -77,8 +77,8 @@ export const initMailClient = async () => {
 }
 
 export const fetchAndEmit = async () => {
-  const mailData: WriteMailDataParams = JSON.parse(await fs.readFile(MAIL_STATE_FILE_PATH, 'utf8'))
-  const lastSeenUid = BigInt(mailData.lastSeenUid)
+  const mailData = await getMailData()
+  const lastSeenUid = BigInt(mailData.lastSeenUid ?? '0')
   const messages = await fetchAll(lastSeenUid)
 
   let maxUid = lastSeenUid;
@@ -93,12 +93,12 @@ export const fetchAndEmit = async () => {
     InboxEmitter.emit(MAIL_EVENTS.NEW_MAIL, { uid: message.uid?.toString(), ...mail })
   }
 
-  if (maxUid > BigInt(mailData.lastSeenUid)) {
+  if (maxUid > lastSeenUid) {
     await writeMailData({
       lastSeenUid: maxUid.toString(),
       lastSeenDate: new Date().toString(),
-      from: mailData.from,
-      subject: mailData.subject
+      from: mailData.from ?? '',
+      subject: mailData.subject ?? ''
     });
   }
 }
@@ -138,7 +138,15 @@ export const fetchAllParsed = async (lastSeenUid: bigint) => {
   return mails;
 }
 
-export const getMailData = async () => JSON.parse(await fs.readFile(MAIL_STATE_FILE_PATH, 'utf8'))
+export const getMailData = async (): Promise<Partial<WriteMailDataParams>> => {
+  try {
+    return JSON.parse(await fs.readFile(MAIL_STATE_FILE_PATH, 'utf8'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    await fs.writeFile(MAIL_STATE_FILE_PATH, '{}')
+    return {}
+  }
+}
 
 type WriteMailDataParams = {
   lastSeenUid: string;
