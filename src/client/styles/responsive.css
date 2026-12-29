@@ -76,6 +76,7 @@ button:hover {
 .content-wrapper.img-vid .content-and-controls .arrow.left { left: 0.5rem; }
 .content-wrapper.img-vid .content-and-controls .arrow.right { right: 0.5rem; }
 .content-wrapper.img-vid .content-and-controls .rotate-right { top: 0.5rem; right: 0.5rem; width: 44px; height: 44px; padding: 0; background: #0009; }
+.content-wrapper.img-vid .viewer-codec-badge { right: 3.8rem; }
 
 @media (max-width: 760px) {
   .content-wrapper.img-vid .content-and-controls { min-height: 50vh; border-radius: 6px; }

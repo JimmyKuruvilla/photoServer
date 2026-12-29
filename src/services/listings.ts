@@ -19,6 +19,7 @@ export interface FileItem {
   thumbnail?: string | null;
   isDirectory: boolean;
   duration: number | null;
+  videoCodec?: string | null;
   id: number | null;
   tags?: Array<{ id: number; value: string }>;
   faceCount?: number | null;
@@ -73,13 +74,11 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
     let duration: number = 0;
     let thumbnail: string | undefined;
     if (!isDir) {
+      thumbnail = listingDataByPath.get(fullAbsFilePath)?.thumbnail ?? undefined;
       if (isVideo(nodeName)) {
         duration = listingDataByPath.get(fullAbsFilePath)?.duration_ms
           ?? await getVideoDurationMs(fullAbsFilePath)
           ?? 0;
-      }
-      else if (isImage(nodeName)) {
-        thumbnail = listingDataByPath.get(fullAbsFilePath)?.thumbnail;
       }
     }
     const viewPathFn = isDir ? createDirViewPath : createFileViewPath
@@ -93,6 +92,7 @@ export async function getListings(fullAbsDirPath: string): Promise<DirList> {
       thumbnail: thumbnail,
       isDirectory: isDir,
       duration,
+      videoCodec: listingDataByPath.get(fullAbsFilePath)?.video_codec,
       id: null,
     });
   }
@@ -120,7 +120,8 @@ export function constructMediaListingsFromDb(dbItems: DbMedia[]): DirList {
         thumbnail: dbItem.thumbnail,
         id: dbItem.id,
         isDirectory: false,
-        duration: dbItem.duration_ms
+        duration: dbItem.duration_ms,
+        videoCodec: dbItem.video_codec
       };
     })
   };
@@ -147,6 +148,7 @@ export async function constructFileViewFromDb(dbItem: DbMediaWithTags): Promise<
     thumbnail: dbItem.thumbnail,
     isDirectory: false,
     duration,
+    videoCodec: dbItem.video_codec,
     id: dbItem.id,
     tags,
     faceCount: dbItem.face_count,

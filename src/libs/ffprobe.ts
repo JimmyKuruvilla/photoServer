@@ -9,7 +9,8 @@ export const getFFProbeData = async (filepath: string) => {
     return {
       ...data,
       creationTime: getCreationTimeFromFFProbeData(data),
-      durationMs: getDurationMsFromFFProbeData(data)
+      durationMs: getDurationMsFromFFProbeData(data),
+      videoCodec: getVideoCodecFromFFProbeData(data)
     }
   } catch (error) {
     log.error(`GET_FFPROBE_ERROR: ${error}`)
@@ -20,6 +21,11 @@ export const getFFProbeData = async (filepath: string) => {
 export const getVideoDurationMs = async (filepath: string): Promise<number | null> => {
   const data = await getFFProbeData(filepath)
   return data?.durationMs ?? null
+}
+
+export const getVideoCodec = async (filepath: string): Promise<string | null> => {
+  const data = await getFFProbeData(filepath)
+  return data?.videoCodec ?? null
 }
 
 const getCreationTimeFromFFProbeData = (result: FFProbeResult | null) => {
@@ -37,4 +43,10 @@ const getDurationMsFromFFProbeData = (result: FFProbeResult | null): number | nu
   return durations.length
     ? Math.round(Math.max(...durations) * 1000)
     : null
+}
+
+const getVideoCodecFromFFProbeData = (result: FFProbeResult | null): string | null => {
+  const videoStream = result?.streams?.find(stream => stream.codec_type === 'video')
+  const codecName = videoStream?.codec_name
+  return codecName ? codecName.toLowerCase() : null
 }

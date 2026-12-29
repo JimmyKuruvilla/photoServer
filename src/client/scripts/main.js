@@ -71,6 +71,7 @@ const share = {
     });
     if (this.contentIntervalId) {
       clearInterval(this.contentIntervalId);
+      this.contentIntervalId = null;
     }
   },
   get pause() {
@@ -99,7 +100,15 @@ const dispatchReadyEvent = () => {
 };
 
 function pauseSlideShow() {
-  share.pause = true;
+  if (!share.contentInterval) return false;
+
+  if (share.pause) {
+    share.pause = false;
+    replaceOnInterval(share.contentInterval, share.resourceMode);
+  } else {
+    share.pause = true;
+  }
+  return true;
 }
 
 function goFullScreen() {
@@ -411,6 +420,19 @@ window.addEventListener('keydown', (e) => {
     } else {
       searchDialog.classList.add('shown');
     }
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  const target = e.target;
+  const isInteractive = target?.isContentEditable || target?.closest?.('input, textarea, select, button, a');
+  if (isInteractive || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.code === 'Space' && pauseSlideShow()) {
+    e.preventDefault();
+  } else if (e.key.toLowerCase() === 'r') {
+    e.preventDefault();
+    getRandomResource();
   }
 });
 

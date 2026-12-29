@@ -17,6 +17,7 @@ export interface DbMedia {
   updated_at: Date | null;
   captured_at: Date | null;
   duration_ms: number | null;
+  video_codec: string | null;
   hash: string | null;
   media_type: MediaType;
 
@@ -127,6 +128,7 @@ export const MediaWithTagsQuery = (db: Knex) => db<DbMedia, DbMediaWithTags>(TAB
     `${TABLES.MEDIA}.${COLS.MEDIA.CREATED_AT}`,
     COLS.MEDIA.UPDATED_AT,
     COLS.MEDIA.DURATION_MS,
+    COLS.MEDIA.VIDEO_CODEC,
     COLS.MEDIA.MEDIA_TYPE,
     COLS.MEDIA.HASH,
     COLS.MEDIA.ORIENTATION,
@@ -155,13 +157,13 @@ export async function getItemByPath(db: Knex, fullFilePath: string): Promise<DbM
   return result[0];
 }
 
-export type DbListingData = Pick<DbMedia, 'path' | 'thumbnail' | 'duration_ms'>;
+export type DbListingData = Pick<DbMedia, 'path' | 'thumbnail' | 'duration_ms' | 'video_codec'>;
 
 export async function getListingDataByPaths(db: Knex, paths: string[]): Promise<Map<string, DbListingData>> {
   if (paths.length === 0) return new Map();
 
   const rows = await db<DbMedia, DbListingData[]>(TABLES.MEDIA)
-    .select(COLS.MEDIA.PATH, COLS.MEDIA.THUMBNAIL, COLS.MEDIA.DURATION_MS)
+    .select(COLS.MEDIA.PATH, COLS.MEDIA.THUMBNAIL, COLS.MEDIA.DURATION_MS, COLS.MEDIA.VIDEO_CODEC)
     .whereIn(COLS.MEDIA.PATH, paths);
 
   return new Map(rows.map(row => [row.path, row]));

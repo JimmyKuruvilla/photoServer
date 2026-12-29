@@ -17,9 +17,16 @@ export function media(
 
   return `
   <div class="content-and-controls">
+    ${isVideo(item.srcPath) ? `<span class="codec-badge viewer-codec-badge">${item.videoCodec ? formatCodec(item.videoCodec) : 'VIDEO'}</span>` : ''}
     <button class="rotate-right" onclick="rotateRight()" title="Rotate" aria-label="Rotate image">↻</button>
     ${beforeItem ? `<a class="left arrow" aria-label="Previous media" href="${beforeItem.viewPath}">‹</a>` : ''}
     ${html}
     ${afterItem ? `<a class="right arrow" aria-label="Next media" href="${afterItem.viewPath}">›</a>` : ''}
   </div>`;
 }
+
+const formatCodec = (codec: string): string => codec.toLowerCase() === 'hevc'
+  ? 'HEVC'
+  : codec.toLowerCase() === 'h264'
+    ? 'H.264'
+    : codec.toUpperCase();

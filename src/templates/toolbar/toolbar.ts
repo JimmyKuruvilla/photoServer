@@ -71,6 +71,8 @@ export const generalToolbar = (o?: MediaItem): string => `
       </div>
       <dl>
         <div><dt><kbd>&#96;</kbd></dt><dd>Open or close advanced search</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>Pause or resume a slideshow</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>Open new random media</dd></div>
         <div><dt><kbd>Enter</kbd></dt><dd>Submit the focused search or tag form</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Close this help dialog</dd></div>
       </dl>

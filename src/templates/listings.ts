@@ -40,10 +40,16 @@ export function ListingsPage(locals: {
         ${locals.media.length ? `<section class="listing-section">
           <h2>Media</h2>
           <div class="media-grid">
-            ${locals.media.map(i => `<a class="media-card" href="${i.viewPath}">${i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail" alt="">` : `<span class="media-placeholder" aria-hidden="true">${isVideo(i.name) ? "🎞️" : "⚪"}</span>`}<span class="media-name">${i.name}</span></a>`).join('')}
+            ${locals.media.map(i => `<a class="media-card" href="${i.viewPath}">${isVideo(i.name) ? `<span class="codec-badge">${i.videoCodec ? formatCodec(i.videoCodec) : 'VIDEO'}</span>` : ''}${i.thumbnail ? `<img src="${i.thumbnail}" class="thumbnail" alt="">` : `<span class="media-placeholder" aria-hidden="true">${isVideo(i.name) ? "🎞️" : "⚪"}</span>`}<span class="media-name">${i.name}</span></a>`).join('')}
           </div>
         </section>` : ''}
       </main>
     </body>
   </html>`;
 }
+
+const formatCodec = (codec: string): string => codec.toLowerCase() === 'hevc'
+  ? 'HEVC'
+  : codec.toLowerCase() === 'h264'
+    ? 'H.264'
+    : codec.toUpperCase();

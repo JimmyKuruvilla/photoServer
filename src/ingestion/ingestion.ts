@@ -52,7 +52,8 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
       media_type: null,
       metadata: null,
       captured_at: null,
-      duration_ms: null
+      duration_ms: null,
+      video_codec: null
     }
 
     const filename = path.basename(sourceFilePath);
@@ -81,6 +82,7 @@ export async function ingest(sourceFilePath: string, targetPath: string, opts = 
       const capturedAt = await getMediaCaptureDate(sourceFilePath, ffProbeData)
       record.captured_at = capturedAt
       record.duration_ms = ffProbeData?.durationMs ?? null
+      record.video_codec = ffProbeData?.videoCodec ?? null
 
       if (opts.shouldMove) {
         const { targetFolderName, targetFilePath } = generateTargetPath(sourceFilePath, targetPath, capturedAt)
